@@ -369,9 +369,29 @@ body {
     monospace;
   letter-spacing: -0.6px;
   overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--green2) var(--panel2);
+  scrollbar-width: thin;
   min-height: 92px;
   padding: 15px 0 10px;
   color: var(--muted);
+}
+.prompt-text::-webkit-scrollbar {
+  width: 7px;
+}
+.prompt-text::-webkit-scrollbar-track {
+  background: var(--panel2);
+  border-radius: 8px;
+}
+.prompt-text::-webkit-scrollbar-thumb {
+  background: var(--green2);
+  border: 2px solid var(--panel2);
+  border-radius: 8px;
+}
+.prompt-text::-webkit-scrollbar-thumb:hover {
+  background: var(--green);
 }
 .char-correct {
   color: var(--green);

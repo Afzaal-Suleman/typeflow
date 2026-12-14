@@ -1,15 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, ArrowUpRight, AudioLines, Check, Clock3, Command, Keyboard, Moon, RotateCcw, Sun, Trophy, Volume2, VolumeX, Zap } from 'lucide-react';
+import { SENTENCES } from './passages.js';
 import './styles.css';
 
-const DEFAULT_TEXT = 'The quick brown fox jumps over the lazy dog.';
 const DURATIONS = [{ label: '15s', value: 15 }, { label: '30s', value: 30 }, { label: '60s', value: 60 }, { label: '2m', value: 120 }, { label: '∞', value: 0 }];
-const SENTENCES = {
-  Beginner: [DEFAULT_TEXT, 'Small steps every day lead to big changes.', 'Practice makes progress, not perfection.', 'Stay curious and keep learning new things.'],
-  Intermediate: ['Great things are done by a series of small things brought together.', 'Focus on the process, and the results will follow.', 'A little progress each day adds up to remarkable results.', 'Creativity is intelligence having fun.'],
-  Advanced: ['Simplicity boils down to two steps: identify the essential, then eliminate the rest.', 'The secret of getting ahead is getting started; the secret of getting started is breaking your complex tasks into manageable steps.', 'In the middle of difficulty lies opportunity, and every challenge is a chance to grow.']
-};
 const readStore = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
 
 function StatCard({ label, value, suffix, icon: Icon, accent = false }) {
@@ -30,6 +25,7 @@ function App() {
   const [records, setRecords] = useState(() => readStore('typeflow-records', []));
   const [focus, setFocus] = useState(false);
   const inputRef = useRef(null);
+  const promptRef = useRef(null);
   const audioRef = useRef(null);
   const sentence = SENTENCES[difficulty][sentenceIndex % SENTENCES[difficulty].length];
   const elapsed = startedAt ? Math.max(0, Math.min(duration || Infinity, (now - startedAt) / 1000)) : 0;
@@ -47,6 +43,20 @@ function App() {
   useEffect(() => { localStorage.setItem('typeflow-sound', JSON.stringify(sound)); }, [sound]);
   useEffect(() => { localStorage.setItem('typeflow-best', JSON.stringify(best)); }, [best]);
   useEffect(() => { localStorage.setItem('typeflow-records', JSON.stringify(records.slice(0, 10))); }, [records]);
+
+  useEffect(() => {
+    const container = promptRef.current;
+    const cursor = container?.querySelector('.char-current, .complete-caret');
+    if (!container || !cursor) return;
+
+    const containerBounds = container.getBoundingClientRect();
+    const cursorBounds = cursor.getBoundingClientRect();
+    if (cursorBounds.top < containerBounds.top) {
+      container.scrollTop -= containerBounds.top - cursorBounds.top;
+    } else if (cursorBounds.bottom > containerBounds.bottom) {
+      container.scrollTop += cursorBounds.bottom - containerBounds.bottom;
+    }
+  }, [typed.length, sentence]);
 
   const finishTest = useCallback(() => {
     setFinished(true);
@@ -134,7 +144,7 @@ function App() {
         <div className="timer-wrap"><div className="timer-caption"><Clock3 size={14}/>{finished ? 'TIME COMPLETE' : duration === 0 ? 'OPEN PRACTICE' : 'TIME REMAINING'}</div><div className="timer">{duration === 0 ? formatTime(elapsed) : formatTime(remaining ?? duration)}</div><div className="timer-track"><div className="timer-fill" style={{ width: `${duration ? (remaining / duration) * 100 : progress}%` }}/></div></div>
         <div className="typing-area" onClick={() => inputRef.current?.focus()}>
           <div className="typing-hint"><span>TYPE THE TEXT BELOW</span><span className="hint-right"><span className="key-indicator"/> {finished ? 'SESSION COMPLETE' : 'CLICK HERE TO FOCUS'}</span></div>
-          <div className={`prompt-text ${focus ? 'focused' : ''}`} aria-label="Practice sentence">{[...sentence].map((char, i) => <span key={i} className={i < typed.length ? (typed[i] === char ? 'char-correct' : 'char-wrong') : i === typed.length ? 'char-current' : 'char-pending'}>{char === ' ' ? '\u00a0' : char}</span>)}{typed.length >= sentence.length && <span className="complete-caret"/>}</div>
+          <div ref={promptRef} className={`prompt-text ${focus ? 'focused' : ''}`} aria-label="Practice sentence">{[...sentence].map((char, i) => <span key={i} className={i < typed.length ? (typed[i] === char ? 'char-correct' : 'char-wrong') : i === typed.length ? 'char-current' : 'char-pending'}>{char === ' ' ? '\u00a0' : char}</span>)}{typed.length >= sentence.length && <span className="complete-caret"/>}</div>
           <textarea ref={inputRef} className="typing-input" value={typed} onChange={handleChange} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onPaste={e => e.preventDefault()} onCopy={e => e.preventDefault()} onCut={e => e.preventDefault()} onContextMenu={e => e.preventDefault()} disabled={finished} spellCheck="false" autoCapitalize="off" autoCorrect="off" aria-label="Type the practice sentence here" placeholder="Start typing to begin the timer…" />
           <div className="typing-footer"><span><span className="footer-dot green"/> Correct <span className="footer-dot red"/> Incorrect <span className="footer-dot muted"/> Remaining</span><span>{typed.length} <span className="slash">/</span> {sentence.length} characters</span></div>
         </div>
